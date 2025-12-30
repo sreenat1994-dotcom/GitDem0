@@ -1,0 +1,246 @@
+package com.maveric.bookstore.test;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import io.restassured.RestAssured;
+import io.restassured.http.ContentType;
+import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
+
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.CoreMatchers.notNullValue;
+
+import java.util.List;
+
+public class CapstoneAPITest {
+
+	public static String newID = null;
+	
+	@BeforeAll
+	public static void setUpConfigEnv() {
+		RestAssured.baseURI = "https://api.restful-api.dev/";
+	}
+
+	@Test
+	@DisplayName("Question 1")
+	public void test1() {
+		
+		List<String> list = RestAssured.get("objects")
+                .then().log().all()
+                .statusCode(200)
+                .extract().jsonPath()
+                .getList("findAll{it.name.contains('Apple')}.name");
+        list.forEach(System.out::println);		
+		
+	}
+
+
+
+	@Test
+	@DisplayName("Question 2")
+	public void test2() {
+		
+		Response response = RestAssured.get("objects?id=3&id=5&id=10");
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(200));
+
+        JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		System.out.println(jPath.get("[0].id").toString());
+		assertThat(jPath.get("[0].id"),equalTo("3"));
+		System.out.println(jPath.get("[1].id").toString());
+		assertThat(jPath.get("[1].id"),equalTo("5"));
+		System.out.println(jPath.get("[2].id").toString());
+		assertThat(jPath.get("[2].id"),equalTo("10"));
+	}
+	
+	@Test
+	@DisplayName("Question 3A")
+	public void test3() {
+		
+		Response response = RestAssured.get("objects/7555");
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(404));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		System.out.println(jPath.get("error").toString());
+		assertThat(jPath.get("error"),equalTo("Oject with id=7555 was not found."));
+	}
+	
+	@Test
+	@DisplayName("Question 3B")
+	public void test4() {
+		
+		Response response = RestAssured.get("objects/7");
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(200));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		System.out.println(jPath.get("id").toString());
+		assertThat(jPath.get("id"),equalTo("7"));
+		assertThat(jPath.get("name"),notNullValue());
+		assertThat(jPath.get("data.price"),notNullValue());
+		assertThat(jPath.get("data.color"),notNullValue());
+	}
+	
+	@Test
+	@DisplayName("4")
+	public void test5() {
+		
+		String payload = "{\r\n"
+				+ "        \"id\": \"15\",\r\n"
+				+ "        \"name\": \"Android Note 8 Pro\",\r\n"
+				+ "        \"data\": {\r\n"
+				+ "            \"Generation\": \"4th\",\r\n"
+				+ "            \"Price\": \"519.99\",\r\n"
+				+ "            \"Capacity\": \"256 GB\"\r\n"
+				+ "        }\r\n"
+				+ "    }";
+		
+		System.out.println(payload);
+		
+		Response response = RestAssured
+	            .given()
+	            .contentType(ContentType.JSON)
+	            .body(payload)
+	            .post("objects");
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(200));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		newID = jPath.get("id").toString();
+		System.out.println(jPath.get("id").toString());
+		assertThat(jPath.get("id"),notNullValue());
+		assertThat(jPath.get("name"),notNullValue());
+		assertThat(jPath.get("createdAt"),notNullValue());
+		assertThat(jPath.get("data.Generation"),notNullValue());
+		assertThat(jPath.get("data.Price"),notNullValue());
+		assertThat(jPath.get("data.Capacity"),notNullValue());
+	}
+	
+	@Test
+	@DisplayName("5A")
+	public void test6() {
+		
+		String payload = "{\r\n"
+				+ "        \"data\": {\r\n"
+				+ "            \"Generation\": \"4th\",\r\n"
+				+ "            \"Price\": \"520.99\",\r\n"
+				+ "            \"Capacity\": \"200 GB\"\r\n"
+				+ "        }\r\n"
+				+ "    }";
+		
+		System.out.println(payload);
+		
+		Response response = RestAssured
+	            .given()
+	            .log().all()
+	            .contentType(ContentType.JSON)
+	            .body(payload)
+	            .patch("objects/7566");
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(404));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		assertThat(jPath.get("error"),equalTo("The Object with id = 7566 doesn't exist. Please provide an object id which exists or generate a new Object using POST request and capture the id of it to use it as part of PATCH request after that."));
+		
+	}
+	
+	@Test
+	@DisplayName("5B")
+	public void test7() {
+		
+		String payload = "{\r\n"
+				+ "        \"data\": {\r\n"
+				+ "            \"Generation\": \"4th\",\r\n"
+				+ "            \"Price\": \"520.99\",\r\n"
+				+ "            \"Capacity\": \"200 GB\"\r\n"
+				+ "        }\r\n"
+				+ "    }";
+		
+		System.out.println(payload);
+		
+		Response response = RestAssured
+	            .given()
+	            .log().all()
+	            .contentType(ContentType.JSON)
+	            .body(payload)
+	            .patch("objects/" + newID);
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(200));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		System.out.println(jPath.get("id").toString());
+		assertThat(jPath.get("id"),equalTo(newID));
+		assertThat(jPath.get("name"),notNullValue());
+		assertThat(jPath.get("updatedAt"),notNullValue());
+		assertThat(jPath.get("data.Generation"),notNullValue());
+		assertThat(jPath.get("data.Price"),notNullValue());
+		assertThat(jPath.get("data.Capacity"),notNullValue());
+	}
+	
+	@Test
+	@DisplayName("6A")
+	public void test8() {
+		
+		Response response = RestAssured
+	            .given()
+	            .log().all()
+	            .delete("objects/1000");
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(404));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		assertThat(jPath.get("error"),equalTo("Object with id = 1000 doesn't exist."));
+		
+	}
+	
+	@Test
+	@DisplayName("6B")
+	public void test9() {
+		
+		Response response = RestAssured
+	            .given()
+	            .log().all()
+	            .delete("objects/" + newID);
+		
+		int statusCode = response.getStatusCode();
+		assertThat(statusCode,equalTo(200));
+		
+		JsonPath jPath = response.jsonPath();
+		System.out.println(response.asPrettyString());
+		
+		System.out.println(jPath.get("message").toString());
+		assertThat(jPath.get("message"),equalTo("Object with id = " + newID + " has been deleted."));
+		
+	}
+	
+
+	@AfterAll
+	public static void tearDownConfigEnv() {
+		RestAssured.baseURI = "";
+	}
+
+}

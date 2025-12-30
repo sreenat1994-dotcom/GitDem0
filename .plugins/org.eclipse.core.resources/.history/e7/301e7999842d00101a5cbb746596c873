@@ -1,0 +1,30 @@
+package com.maveric.bookstore.test;
+
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+import io.restassured.RestAssured;
+
+public class BookStoreAPITest {
+
+	@BeforeAll
+	public static void setUpConfigEnv()
+	{
+		RestAssured.baseURI="http://demoqa.com/";
+	}
+	@Test
+	@DisplayName("Book details")
+	public void test1()
+	{
+		RestAssured.get("BookStore/v1/Books")
+	}
+	
+	@AfterAll
+	public static void tearDownConfigEnv()
+	{
+		RestAssured.baseURI="";	
+	}
+}
+
